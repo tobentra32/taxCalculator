@@ -8,8 +8,8 @@ router.get('/health', TaxController.healthCheck);
 
 // Tax calculation endpoints
 router.post('/calculate-tax', TaxController.calculateTax);
-router.post('/calculate-current-tax', TaxController.calculateCurrentTax);
-router.post('/calculate-proposed-tax', TaxController.calculateProposedTax);
+router.post('/calculate-old-tax', TaxController.calculateOldTax);
+router.post('/calculate-new-tax', TaxController.calculateNewTax);
 router.post('/calculate-batch', TaxController.calculateBatch);
 
 export default router;

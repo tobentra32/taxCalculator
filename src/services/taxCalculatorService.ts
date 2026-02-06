@@ -2,10 +2,10 @@ import {
   TaxBracket,
   Deductions,
   TaxBreakdownItem,
-  CurrentLawDeductions,
-  ProposedLawDeductions,
-  CurrentLawTaxResult,
-  ProposedLawTaxResult,
+  OldLawDeductions,
+  NewLawDeductions,
+  OldLawTaxResult,
+  NewLawTaxResult,
   ComparisonDiff,
   ComparisonResult,
   TaxCalculationResponse
@@ -15,7 +15,7 @@ import {
 export const MINIMUM_WAGE_THRESHOLD = 840000;
 
 // Current Law Tax Brackets
-export const CURRENT_TAX_BRACKETS: TaxBracket[] = [
+export const OLD_TAX_BRACKETS: TaxBracket[] = [
   { limit: 300000, rate: 0.07 },
   { limit: 300000, rate: 0.11 },
   { limit: 500000, rate: 0.15 },
@@ -25,7 +25,7 @@ export const CURRENT_TAX_BRACKETS: TaxBracket[] = [
 ];
 
 // Proposed Law Tax Brackets
-export const PROPOSED_TAX_BRACKETS: TaxBracket[] = [
+export const NEW_TAX_BRACKETS: TaxBracket[] = [
   { limit: 800000, rate: 0.00 },
   { limit: 2200000, rate: 0.15 },
   { limit: 9000000, rate: 0.18 },
@@ -51,25 +51,25 @@ export function calculateTax(
 
   const isExempt = grossIncome <= MINIMUM_WAGE_THRESHOLD;
 
-  const currentLawResult = calculateCurrentLawTax(grossIncome, deductions, isExempt);
-  const proposedLawResult = calculateProposedLawTax(grossIncome, deductions, isExempt);
+  const oldLawResult = calculateOldLawTax(grossIncome, deductions, isExempt);
+  const newLawResult = calculateNewLawTax(grossIncome, deductions, isExempt);
 
-  const comparison = compareTaxSystems(currentLawResult, proposedLawResult);
+  const comparison = compareTaxSystems(oldLawResult, newLawResult);
 
   return {
     isExempt,
-    currentLaw: currentLawResult,
-    proposedLaw: proposedLawResult,
+    oldLaw: oldLawResult,
+    newLaw: newLawResult,
     comparison
   };
 }
 
 // Calculate current law tax
-export function calculateCurrentLawTax(
+export function calculateOldLawTax(
   grossIncome: number,
   deductions: Deductions = {},
   isExempt: boolean = false
-): CurrentLawTaxResult {
+): OldLawTaxResult {
   // Extract deductions with defaults
   const {
     nhfContribution = 0,
@@ -103,12 +103,12 @@ export function calculateCurrentLawTax(
 
   // Calculate reliefs and deductions
   let consolidatedRelief = Math.max(grossIncome * 0.01, 200000);
-  
-  const additionalDeductions = nhfContribution + nhisContribution + 
-                               pensionContribution + loanInterest + lifeInsurance;
-  
+
+  const additionalDeductions = nhfContribution + nhisContribution +
+    pensionContribution + loanInterest + lifeInsurance;
+
   const personalRelief = (grossIncome - additionalDeductions) * 0.2;
-  
+
   const taxableIncome = Math.max(
     0,
     grossIncome - (personalRelief + consolidatedRelief + additionalDeductions)
@@ -117,7 +117,7 @@ export function calculateCurrentLawTax(
   // Calculate tax using brackets
   const { taxBreakdown, totalTax } = calculateTaxUsingBrackets(
     taxableIncome,
-    CURRENT_TAX_BRACKETS
+    OLD_TAX_BRACKETS
   );
 
   const effectiveRate = grossIncome > 0 ? (totalTax / grossIncome) * 100 : 0;
@@ -145,11 +145,11 @@ export function calculateCurrentLawTax(
 }
 
 // Calculate proposed law tax
-export function calculateProposedLawTax(
+export function calculateNewLawTax(
   grossIncome: number,
   deductions: Deductions = {},
   isExempt: boolean = false
-): ProposedLawTaxResult {
+): NewLawTaxResult {
   // Extract deductions with defaults
   const {
     nhfContribution = 0,
@@ -183,11 +183,11 @@ export function calculateProposedLawTax(
   }
 
   // Calculate deductions and reliefs
-  const additionalDeductions = nhfContribution + nhisContribution + 
-                               pensionContribution + loanInterest + lifeInsurance;
-  
+  const additionalDeductions = nhfContribution + nhisContribution +
+    pensionContribution + loanInterest + lifeInsurance;
+
   const rentRelief = Math.min(annualRent * 0.2, 500000);
-  
+
   const taxableIncome = Math.max(
     0,
     grossIncome - (additionalDeductions + rentRelief)
@@ -196,7 +196,7 @@ export function calculateProposedLawTax(
   // Calculate tax using brackets
   const { taxBreakdown, totalTax } = calculateTaxUsingBrackets(
     taxableIncome,
-    PROPOSED_TAX_BRACKETS
+    NEW_TAX_BRACKETS
   );
 
   const effectiveRate = grossIncome > 0 ? (totalTax / grossIncome) * 100 : 0;
@@ -235,7 +235,7 @@ function calculateTaxUsingBrackets(
   for (const bracket of brackets) {
     const taxableAmount = Math.min(bracket.limit, Math.max(0, remainingIncome));
     const tax = taxableAmount * bracket.rate;
-    
+
     taxBreakdown.push({
       taxableAmount,
       rate: bracket.rate,
@@ -244,7 +244,7 @@ function calculateTaxUsingBrackets(
 
     totalTax += tax;
     remainingIncome -= taxableAmount;
-    
+
     if (remainingIncome <= 0) break;
   }
 
@@ -253,13 +253,13 @@ function calculateTaxUsingBrackets(
 
 // Compare tax systems
 export function compareTaxSystems(
-  current: CurrentLawTaxResult,
-  proposed: ProposedLawTaxResult
+  oldLaw: OldLawTaxResult,
+  newLaw: NewLawTaxResult
 ): ComparisonResult {
-  const annualTaxDiff = current.annualTax - proposed.annualTax;
-  const monthlyTaxDiff = current.monthlyTax - proposed.monthlyTax;
-  const rateDiff = current.effectiveRate - proposed.effectiveRate;
-  const takeHomeDiff = proposed.monthlyTakeHome - current.monthlyTakeHome;
+  const annualTaxDiff = oldLaw.annualTax - newLaw.annualTax;
+  const monthlyTaxDiff = oldLaw.monthlyTax - newLaw.monthlyTax;
+  const rateDiff = oldLaw.effectiveRate - newLaw.effectiveRate;
+  const takeHomeDiff = newLaw.monthlyTakeHome - oldLaw.monthlyTakeHome;
 
   let conclusion = "";
   let conclusionStyle = {
@@ -267,13 +267,13 @@ export function compareTaxSystems(
     color: ""
   };
 
-  if (proposed.annualTax < current.annualTax) {
+  if (newLaw.annualTax < oldLaw.annualTax) {
     conclusion = `With the proposed tax law, you would pay ₦${formatCurrency(Math.abs(monthlyTaxDiff))} less in monthly tax and take home ₦${formatCurrency(takeHomeDiff)} more per month compared to the current tax law.`;
     conclusionStyle = {
       backgroundColor: "#d4edda",
       color: "#155724"
     };
-  } else if (proposed.annualTax > current.annualTax) {
+  } else if (newLaw.annualTax > oldLaw.annualTax) {
     conclusion = `With the proposed tax law, you would pay ₦${formatCurrency(Math.abs(monthlyTaxDiff))} more in monthly tax and take home ₦${formatCurrency(Math.abs(takeHomeDiff))} less per month compared to the current tax law.`;
     conclusionStyle = {
       backgroundColor: "#f8d7da",
@@ -290,7 +290,7 @@ export function compareTaxSystems(
   return {
     annualTaxDiff: {
       amount: annualTaxDiff,
-      formatted: annualTaxDiff > 0 
+      formatted: annualTaxDiff > 0
         ? `₦${formatCurrency(annualTaxDiff)} less`
         : `₦${formatCurrency(Math.abs(annualTaxDiff))} more`,
       isPositive: annualTaxDiff > 0

@@ -1,17 +1,17 @@
 import { Request, Response } from 'express';
 import {
   calculateTax,
-  calculateCurrentLawTax,
-  calculateProposedLawTax
+  calculateOldLawTax,
+  calculateNewLawTax
 } from '../services/taxCalculatorService';
 import {
   CalculateTaxRequest,
-  CurrentTaxRequest,
-  ProposedTaxRequest,
+  OldTaxRequest,
+  NewTaxRequest,
   ApiResponse,
   TaxCalculationResponse,
-  CurrentLawTaxResult,
-  ProposedLawTaxResult
+  OldLawTaxResult,
+  NewLawTaxResult
 } from '../types/taxTypes';
 
 export class TaxController {
@@ -65,9 +65,9 @@ export class TaxController {
   }
 
   // Current tax calculation endpoint
-  static calculateCurrentTax(req: Request, res: Response): void {
+  static calculateOldTax(req: Request, res: Response): void {
     try {
-      const { grossIncome, deductions = {} } = req.body as CurrentTaxRequest;
+      const { grossIncome, deductions = {} } = req.body as OldTaxRequest;
       
       if (!grossIncome || isNaN(grossIncome) || grossIncome <= 0) {
         const response: ApiResponse<never> = {
@@ -79,13 +79,13 @@ export class TaxController {
       }
       
       const isExempt = parseFloat(grossIncome.toString()) <= 840000;
-      const result: CurrentLawTaxResult = calculateCurrentLawTax(
+      const result: OldLawTaxResult = calculateOldLawTax(
         parseFloat(grossIncome.toString()),
         deductions,
         isExempt
       );
       
-      const response: ApiResponse<CurrentLawTaxResult> = {
+      const response: ApiResponse<OldLawTaxResult> = {
         success: true,
         data: result
       };
@@ -102,9 +102,9 @@ export class TaxController {
   }
 
   // Proposed tax calculation endpoint
-  static calculateProposedTax(req: Request, res: Response): void {
+  static calculateNewTax(req: Request, res: Response): void {
     try {
-      const { grossIncome, deductions = {} } = req.body as ProposedTaxRequest;
+      const { grossIncome, deductions = {} } = req.body as NewTaxRequest;
       
       if (!grossIncome || isNaN(grossIncome) || grossIncome <= 0) {
         const response: ApiResponse<never> = {
@@ -116,13 +116,13 @@ export class TaxController {
       }
       
       const isExempt = parseFloat(grossIncome.toString()) <= 840000;
-      const result: ProposedLawTaxResult = calculateProposedLawTax(
+      const result: NewLawTaxResult = calculateNewLawTax(
         parseFloat(grossIncome.toString()),
         deductions,
         isExempt
       );
       
-      const response: ApiResponse<ProposedLawTaxResult> = {
+      const response: ApiResponse<NewLawTaxResult> = {
         success: true,
         data: result
       };

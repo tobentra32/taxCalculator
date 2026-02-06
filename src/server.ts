@@ -15,6 +15,25 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Add a default route for testing
+app.get('/', (req: Request, res: Response) => {
+  res.json({
+    message: 'Tax Calculator API',
+    version: '1.0.0',
+    endpoints: {
+      health: 'GET /api/tax/health',
+      calculate: 'POST /api/tax/calculate',
+      calculateCurrent: 'POST /api/tax/calculate/current',
+      calculateProposed: 'POST /api/tax/calculate/proposed'
+    },
+    example: {
+      method: 'POST',
+      url: '/api/tax/calculate',
+      body: { "grossIncome": 5000000 }
+    }
+  });
+});
+
 // Routes
 app.use('/api/tax', taxRoutes);
 

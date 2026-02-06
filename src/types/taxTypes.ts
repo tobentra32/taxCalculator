@@ -5,6 +5,24 @@ export interface TaxBracket {
   rate: number;
 }
 
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
+
+export interface CalculateTaxRequest {
+  grossIncome: number;
+  deductions?: {
+    nhfContribution?: number;
+    nhisContribution?: number;
+    pensionContribution?: number;
+    loanInterest?: number;
+    lifeInsurance?: number;
+    annualRent?: number;
+  };
+}
+
 export interface Deductions {
   nhfContribution?: number;
   nhisContribution?: number;
@@ -20,7 +38,7 @@ export interface TaxBreakdownItem {
   tax: number;
 }
 
-export interface CurrentLawDeductions {
+export interface OldLawDeductions {
   personalRelief: number;
   consolidatedRelief: number;
   additionalDeductions: number;
@@ -31,7 +49,7 @@ export interface CurrentLawDeductions {
   lifeInsurance: number;
 }
 
-export interface ProposedLawDeductions {
+export interface NewLawDeductions {
   additionalDeductions: number;
   rentRelief: number;
   nhfContribution: number;
@@ -51,12 +69,12 @@ export interface TaxResult {
   taxBreakdown: TaxBreakdownItem[];
 }
 
-export interface CurrentLawTaxResult extends TaxResult {
-  deductions: CurrentLawDeductions;
+export interface OldLawTaxResult extends TaxResult {
+  deductions: OldLawDeductions;
 }
 
-export interface ProposedLawTaxResult extends TaxResult {
-  deductions: ProposedLawDeductions;
+export interface NewLawTaxResult extends TaxResult {
+  deductions: NewLawDeductions;
 }
 
 export interface ComparisonDiff {
@@ -79,8 +97,8 @@ export interface ComparisonResult {
 
 export interface TaxCalculationResponse {
   isExempt: boolean;
-  currentLaw: CurrentLawTaxResult;
-  proposedLaw: ProposedLawTaxResult;
+  oldLaw: OldLawTaxResult;
+  newLaw: NewLawTaxResult;
   comparison: ComparisonResult;
 }
 
@@ -97,12 +115,12 @@ export interface CalculateTaxRequest {
   calculateProposed?: boolean;
 }
 
-export interface CurrentTaxRequest {
+export interface OldTaxRequest {
   grossIncome: number;
   deductions?: Deductions;
 }
 
-export interface ProposedTaxRequest {
+export interface NewTaxRequest {
   grossIncome: number;
   deductions?: Deductions;
 }
