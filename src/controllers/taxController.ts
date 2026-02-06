@@ -138,51 +138,5 @@ export class TaxController {
     }
   }
 
-  // Batch calculation endpoint
-  static calculateBatch(req: Request, res: Response): void {
-    try {
-      const calculations = req.body as CalculateTaxRequest[];
-      
-      if (!Array.isArray(calculations)) {
-        const response: ApiResponse<never> = {
-          success: false,
-          error: 'Please provide an array of calculation requests'
-        };
-        res.status(400).json(response);
-        return;
-      }
-      
-      const results = calculations.map((calc, index) => {
-        try {
-          const { grossIncome, deductions = {}, calculateProposed = true } = calc;
-          
-          if (!grossIncome || isNaN(grossIncome) || grossIncome <= 0) {
-            throw new Error(`Invalid grossIncome at index ${index}`);
-          }
-          
-          return calculateTax(
-            parseFloat(grossIncome.toString()),
-            deductions,
-            calculateProposed
-          );
-        } catch (error) {
-          throw new Error(`Error processing calculation at index ${index}: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        }
-      });
-      
-      const response: ApiResponse<TaxCalculationResponse[]> = {
-        success: true,
-        data: results
-      };
-      
-      res.json(response);
-      
-    } catch (error) {
-      const response: ApiResponse<never> = {
-        success: false,
-        error: error instanceof Error ? error.message : 'An unknown error occurred'
-      };
-      res.status(400).json(response);
-    }
-  }
+  
 }
