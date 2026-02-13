@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
 import {
-  calculateTax,
-  calculateOldLawTax,
-  calculateNewLawTax
+  calculateTax
 } from '../services/taxCalculatorService';
 import {
   CalculateTaxRequest,
@@ -15,94 +13,8 @@ import {
 } from '../types/taxTypes';
 
 export class TaxController {
-  // Health check endpoint
-  static healthCheck(req: Request, res: Response): void {
-    const response: ApiResponse<{ status: string; message: string }> = {
-      success: true,
-      data: {
-        status: 'OK',
-        message: 'Tax Calculator API is running'
-      }
-    };
-    res.json(response);
-  }
-
   // Main calculation endpoint
   static calculateTax(req: Request, res: Response): void {
-    try {
-      const { grossIncome, deductions = {}, calculateProposed = true } = req.body as CalculateTaxRequest;
-      
-      if (!grossIncome || isNaN(grossIncome) || grossIncome <= 0) {
-        const response: ApiResponse<never> = {
-          success: false,
-          error: 'Please provide a valid grossIncome (positive number)'
-        };
-        res.status(400).json(response);
-        return;
-      }
-      
-      // Calculate both tax systems
-      const result: TaxCalculationResponse = calculateTax(
-        parseFloat(grossIncome.toString()),
-        deductions,
-        calculateProposed
-      );
-      
-      const response: ApiResponse<TaxCalculationResponse> = {
-        success: true,
-        data: result
-      };
-      
-      res.json(response);
-      
-    } catch (error) {
-      const response: ApiResponse<never> = {
-        success: false,
-        error: error instanceof Error ? error.message : 'An unknown error occurred'
-      };
-      res.status(400).json(response);
-    }
-  }
-
-  // Current tax calculation endpoint
-  static calculateOldTax(req: Request, res: Response): void {
-    try {
-      const { grossIncome, deductions = {} } = req.body as OldTaxRequest;
-      
-      if (!grossIncome || isNaN(grossIncome) || grossIncome <= 0) {
-        const response: ApiResponse<never> = {
-          success: false,
-          error: 'Please provide a valid grossIncome (positive number)'
-        };
-        res.status(400).json(response);
-        return;
-      }
-      
-      const isExempt = parseFloat(grossIncome.toString()) <= 840000;
-      const result: OldLawTaxResult = calculateOldLawTax(
-        parseFloat(grossIncome.toString()),
-        deductions,
-        isExempt
-      );
-      
-      const response: ApiResponse<OldLawTaxResult> = {
-        success: true,
-        data: result
-      };
-      
-      res.json(response);
-      
-    } catch (error) {
-      const response: ApiResponse<never> = {
-        success: false,
-        error: error instanceof Error ? error.message : 'An unknown error occurred'
-      };
-      res.status(400).json(response);
-    }
-  }
-
-  // Proposed tax calculation endpoint
-  static calculateNewTax(req: Request, res: Response): void {
     try {
       const { grossIncome, deductions = {} } = req.body as NewTaxRequest;
       
@@ -116,7 +28,7 @@ export class TaxController {
       }
       
       const isExempt = parseFloat(grossIncome.toString()) <= 840000;
-      const result: NewLawTaxResult = calculateNewLawTax(
+      const result: NewLawTaxResult = calculateTax(
         parseFloat(grossIncome.toString()),
         deductions,
         isExempt

@@ -2,27 +2,12 @@ import {
   TaxBracket,
   Deductions,
   TaxBreakdownItem,
-  OldLawDeductions,
-  NewLawDeductions,
-  OldLawTaxResult,
   NewLawTaxResult,
-  ComparisonDiff,
-  ComparisonResult,
-  TaxCalculationResponse
 } from '../types/taxTypes';
 
 // Constants
 export const MINIMUM_WAGE_THRESHOLD = 840000;
 
-// Current Law Tax Brackets
-export const OLD_TAX_BRACKETS: TaxBracket[] = [
-  { limit: 300000, rate: 0.07 },
-  { limit: 300000, rate: 0.11 },
-  { limit: 500000, rate: 0.15 },
-  { limit: 500000, rate: 0.19 },
-  { limit: 1600000, rate: 0.21 },
-  { limit: Infinity, rate: 0.24 }
-];
 
 // Proposed Law Tax Brackets
 export const NEW_TAX_BRACKETS: TaxBracket[] = [
@@ -39,113 +24,8 @@ export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-NG").format(Math.round(amount));
 }
 
-// Main calculation function
+// Calculate new law tax
 export function calculateTax(
-  grossIncome: number,
-  deductions: Deductions = {},
-  calculateProposed: boolean = true
-): TaxCalculationResponse {
-  if (isNaN(grossIncome) || grossIncome <= 0) {
-    throw new Error("Please enter a valid gross annual income.");
-  }
-
-  const isExempt = grossIncome <= MINIMUM_WAGE_THRESHOLD;
-
-  const oldLawResult = calculateOldLawTax(grossIncome, deductions, isExempt);
-  const newLawResult = calculateNewLawTax(grossIncome, deductions, isExempt);
-
-  const comparison = compareTaxSystems(oldLawResult, newLawResult);
-
-  return {
-    isExempt,
-    oldLaw: oldLawResult,
-    newLaw: newLawResult,
-    comparison
-  };
-}
-
-// Calculate current law tax
-export function calculateOldLawTax(
-  grossIncome: number,
-  deductions: Deductions = {},
-  isExempt: boolean = false
-): OldLawTaxResult {
-  // Extract deductions with defaults
-  const {
-    nhfContribution = 0,
-    nhisContribution = 0,
-    pensionContribution = 0,
-    loanInterest = 0,
-    lifeInsurance = 0
-  } = deductions;
-
-  // If exempt, return zero tax
-  if (isExempt) {
-    return {
-      annualTax: 0,
-      monthlyTax: 0,
-      effectiveRate: 0,
-      monthlyTakeHome: grossIncome / 12,
-      taxableIncome: 0,
-      deductions: {
-        personalRelief: 0,
-        consolidatedRelief: 0,
-        additionalDeductions: 0,
-        nhfContribution: 0,
-        nhisContribution: 0,
-        pensionContribution: 0,
-        loanInterest: 0,
-        lifeInsurance: 0
-      },
-      taxBreakdown: []
-    };
-  }
-
-  // Calculate reliefs and deductions
-  let consolidatedRelief = Math.max(grossIncome * 0.01, 200000);
-
-  const additionalDeductions = nhfContribution + nhisContribution +
-    pensionContribution + loanInterest + lifeInsurance;
-
-  const personalRelief = (grossIncome - additionalDeductions) * 0.2;
-
-  const taxableIncome = Math.max(
-    0,
-    grossIncome - (personalRelief + consolidatedRelief + additionalDeductions)
-  );
-
-  // Calculate tax using brackets
-  const { taxBreakdown, totalTax } = calculateTaxUsingBrackets(
-    taxableIncome,
-    OLD_TAX_BRACKETS
-  );
-
-  const effectiveRate = grossIncome > 0 ? (totalTax / grossIncome) * 100 : 0;
-  const monthlySalary = grossIncome / 12;
-  const monthlyTax = totalTax / 12;
-
-  return {
-    annualTax: totalTax,
-    monthlyTax,
-    effectiveRate,
-    monthlyTakeHome: monthlySalary - monthlyTax,
-    taxableIncome,
-    deductions: {
-      personalRelief,
-      consolidatedRelief,
-      additionalDeductions,
-      nhfContribution,
-      nhisContribution,
-      pensionContribution,
-      loanInterest,
-      lifeInsurance
-    },
-    taxBreakdown
-  };
-}
-
-// Calculate proposed law tax
-export function calculateNewLawTax(
   grossIncome: number,
   deductions: Deductions = {},
   isExempt: boolean = false
@@ -251,72 +131,3 @@ function calculateTaxUsingBrackets(
   return { taxBreakdown, totalTax };
 }
 
-// Compare tax systems
-export function compareTaxSystems(
-  oldLaw: OldLawTaxResult,
-  newLaw: NewLawTaxResult
-): ComparisonResult {
-  const annualTaxDiff = oldLaw.annualTax - newLaw.annualTax;
-  const monthlyTaxDiff = oldLaw.monthlyTax - newLaw.monthlyTax;
-  const rateDiff = oldLaw.effectiveRate - newLaw.effectiveRate;
-  const takeHomeDiff = newLaw.monthlyTakeHome - oldLaw.monthlyTakeHome;
-
-  let conclusion = "";
-  let conclusionStyle = {
-    backgroundColor: "",
-    color: ""
-  };
-
-  if (newLaw.annualTax < oldLaw.annualTax) {
-    conclusion = `With the proposed tax law, you would pay ₦${formatCurrency(Math.abs(monthlyTaxDiff))} less in monthly tax and take home ₦${formatCurrency(takeHomeDiff)} more per month compared to the current tax law.`;
-    conclusionStyle = {
-      backgroundColor: "#d4edda",
-      color: "#155724"
-    };
-  } else if (newLaw.annualTax > oldLaw.annualTax) {
-    conclusion = `With the proposed tax law, you would pay ₦${formatCurrency(Math.abs(monthlyTaxDiff))} more in monthly tax and take home ₦${formatCurrency(Math.abs(takeHomeDiff))} less per month compared to the current tax law.`;
-    conclusionStyle = {
-      backgroundColor: "#f8d7da",
-      color: "#721c24"
-    };
-  } else {
-    conclusion = "Both tax systems result in the same tax amount for your income level.";
-    conclusionStyle = {
-      backgroundColor: "#fff3cd",
-      color: "#856404"
-    };
-  }
-
-  return {
-    annualTaxDiff: {
-      amount: annualTaxDiff,
-      formatted: annualTaxDiff > 0
-        ? `₦${formatCurrency(annualTaxDiff)} less`
-        : `₦${formatCurrency(Math.abs(annualTaxDiff))} more`,
-      isPositive: annualTaxDiff > 0
-    },
-    monthlyTaxDiff: {
-      amount: monthlyTaxDiff,
-      formatted: monthlyTaxDiff > 0
-        ? `₦${formatCurrency(monthlyTaxDiff)} less`
-        : `₦${formatCurrency(Math.abs(monthlyTaxDiff))} more`,
-      isPositive: monthlyTaxDiff > 0
-    },
-    rateDiff: {
-      amount: rateDiff,
-      formatted: rateDiff > 0
-        ? `${Math.round(rateDiff)}% less`
-        : `${Math.abs(Math.round(rateDiff))}% more`,
-      isPositive: rateDiff > 0
-    },
-    takeHomeDiff: {
-      amount: takeHomeDiff,
-      formatted: takeHomeDiff > 0
-        ? `₦${formatCurrency(takeHomeDiff)} more`
-        : `₦${formatCurrency(Math.abs(takeHomeDiff))} less`,
-      isPositive: takeHomeDiff > 0
-    },
-    conclusion,
-    conclusionStyle
-  };
-}

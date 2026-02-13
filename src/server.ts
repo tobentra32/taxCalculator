@@ -21,14 +21,12 @@ app.get('/', (req: Request, res: Response) => {
     message: 'Tax Calculator API',
     version: '1.0.0',
     endpoints: {
-      calculate: 'POST /api/tax/calculate',
-      calculateCurrent: 'POST /api/tax/calculate-old-tax',
-      calculateProposed: 'POST /api/tax/calculate-new-tax',
-      calculateBatch: 'POST /api/tax/calculate-batch'
+      calculate: 'POST /api/tax/calculate-tax',
+      
     },
     example: {
       method: 'POST',
-      url: '/api/tax/calculate',
+      url: '/api/tax/calculate-tax',
       body: { "grossIncome": 5000000 }
     }
   });
